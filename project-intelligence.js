@@ -36,7 +36,32 @@
       }
     }
   }
-  async function research(projectId){if(window.BuildScoutPhase15?.open){close();try{await window.BuildScoutPhase15.open(projectId, currentProjectData);}catch(error){console.error("Project team research failed:",error);}return;}alert("Contact research is not available in this build yet.");}
+  async function research(projectId){
+    close();
+    const launch=async()=>{
+      if(window.BuildScoutPhase15?.open){
+        try{await window.BuildScoutPhase15.open(projectId,currentProjectData);}catch(error){console.error("Project team research failed:",error);alert("Project team research failed to open: "+(error?.message||String(error)));}
+        return true;
+      }
+      return false;
+    };
+    if(await launch())return;
+    // Phase 15 is loaded separately so a stale browser cache or a delayed script
+    // load cannot strand the Research team button on the old Phase 12 fallback.
+    const existing=document.querySelector('script[data-buildscout-phase15-loader]');
+    if(existing){
+      existing.addEventListener('load',()=>launch(),{once:true});
+      existing.addEventListener('error',()=>alert("Contact research could not load. Please hard-refresh once and try again."),{once:true});
+      return;
+    }
+    const script=document.createElement('script');
+    script.src='phase15-contact-research-engine.js?v=20261207-5';
+    script.async=true;
+    script.dataset.buildscoutPhase15Loader='1';
+    script.onload=()=>launch();
+    script.onerror=()=>alert("Contact research could not load. Please hard-refresh once and try again.");
+    document.body.appendChild(script);
+  }
   function close(){document.getElementById("buildScoutIntelligenceModal")?.remove();}
   window.BuildScoutIntelligence={open,close,research};
 })();
