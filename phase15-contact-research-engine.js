@@ -15,7 +15,7 @@
     const any=[...modal.querySelectorAll('[onclick]')].map(x=>x.getAttribute('onclick')||'').join('\n');
     return any.match(/(?:openDecisionMakerResearch|openCRM|saveOpportunity)\(['"]([^'"]+)['"]\)/)?.[1]||null;
   }
-  function projectCompany(p){ return companyFrom(p?.general_contractor)||p?.general_contractor||''; }
+  function projectCompany(p){ return companyFrom(p?.general_contractor||p?.contractor||p?.generalContractor||p?.gc_company||p?.gc)||p?.general_contractor||p?.contractor||p?.generalContractor||p?.gc_company||p?.gc||''; }
   function locationText(p){ return [p?.address,p?.city,p?.state].filter(Boolean).join(', '); }
   function querySet(p){
     const co=projectCompany(p), loc=locationText(p), name=p?.name||'';
