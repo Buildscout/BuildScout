@@ -24,13 +24,13 @@
       if(body){
         body.innerHTML=`
           <div class="intel-summary"><div><small>Companies</small><b>${(p.general_contractor||p.developer)?1:0}</b></div><div><small>Contacts</small><b>0</b></div><div><small>Plans & docs</small><b>${Number(p.document_count||0)}</b></div><div><small>Source signals</small><b>${p.source?1:0}</b></div></div>
-          <section class="intel-section"><div class="intel-title"><h3>Project team</h3><span>Current verified project record</span></div><div class="intel-list">
+          <section class="intel-section"><div class="intel-title"><div><h3>Project team</h3><span>Current verified project record</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" onclick="BuildScoutIntelligence.research('\${projectId}')">Research team</button><button class="btn secondary" onclick="BuildScoutCRM.open('\${projectId}')">Open CRM</button></div></div><div class="intel-list">
             ${p.developer?`<article class="intel-company"><div><small>Developer / Owner</small><b>${esc(p.developer)}</b><p>Stored on the verified project record.</p></div>${badge("source-backed")}</article>`:""}
             ${p.general_contractor?`<article class="intel-company"><div><small>General Contractor</small><b>${esc(p.general_contractor)}</b><p>Stored on the verified project record.</p></div>${badge("source-backed")}</article>`:""}
             ${(!p.developer&&!p.general_contractor)?`<div class="intel-empty">No project team company is identified in the current project record yet.</div>`:""}
           </div></section>
           <section class="intel-section"><div class="intel-title"><h3>Project facts</h3><span>Source record</span></div><div class="intel-list"><article><div><small>Project type</small><b>${esc(p.type||"Unknown")}</b><p>Stage: ${esc(p.stage||"Unknown")} · Source: ${esc(p.source||"Unknown")}</p></div>${badge("source-backed")}</article></div></section>
-          <section class="intel-section"><div class="intel-title"><h3>Research status</h3></div><div class="intel-empty">The Phase 24 intelligence tables are not available in this database yet, so BuildScout is showing the verified project record instead of failing silently. Once the Phase 24 migration is applied, source-backed company and contact research will appear here.</div></section>`;
+          <section class="intel-section"><div class="intel-title"><div><h3>Research status</h3><span>Phase 24 foundation</span></div><button class="btn secondary" onclick="BuildScoutIntelligence.research('\${projectId}')">Start research</button></div><div class="intel-empty">The verified project record is loading correctly, but the Phase 24 intelligence tables are not installed in the current Supabase database. BuildScout now includes the migration in the repo; once that migration is run, company relationships, contacts and source evidence will persist here.</div></section>`;
       }
     }
   }
