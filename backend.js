@@ -89,6 +89,20 @@ window.BuildScoutBackend = (() => {
     }
     return savedRows;
   }
+  async function searchProjectContacts(company, location, titles, accessToken=null){
+    const session=accessToken?null:await getSession();
+    const token=accessToken||session?.access_token||lastAccessToken;
+    if(!token)throw new Error("No authenticated session token is available.");
+    const response=await fetch("/api/apollo-project-contacts",{
+      method:"POST",
+      headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+      body:JSON.stringify({company,location,titles})
+    });
+    let payload=null;try{payload=await response.json();}catch(_){}
+    if(!response.ok)throw new Error(payload?.message||payload?.error||`Apollo search returned HTTP ${response.status}.`);
+    return payload;
+  }
+
   async function userStateRequest(body={}, query="", accessToken=null){
     const session=accessToken?null:await getSession();
     const token=accessToken||session?.access_token||lastAccessToken;
@@ -124,5 +138,5 @@ window.BuildScoutBackend = (() => {
   async function updateAlert(userId,alertId,updates={}){if(!client)init();const{data,error}=await client.from("alerts").update(updates).eq("id",alertId).eq("user_id",userId).select().single();if(error)throw error;return data;}
   async function deleteAlert(userId,alertId){if(!client)init();const{error}=await client.from("alerts").delete().eq("id",alertId).eq("user_id",userId);if(error)throw error;}
   async function getMatchingProjects(filters={}){if(!client)init();let query=client.from("projects").select("*",{count:"exact"});if(filters.project_type)query=query.eq("project_type",filters.project_type);if(filters.min_value)query=query.gte("estimated_value",filters.min_value);if(filters.stage)query=query.eq("stage",filters.stage);if(filters.market){const market=filters.market.trim().toLowerCase();if(market==="dfw"||market==="dallas-fort worth")query=query.or("city.ilike.%Dallas%,city.ilike.%Fort Worth%,city.ilike.%Arlington%,city.ilike.%Plano%,city.ilike.%Frisco%,city.ilike.%Irving%,city.ilike.%Garland%,city.ilike.%McKinney%,city.ilike.%Denton%");else query=query.ilike("city",`%${filters.market.split(",")[0].trim()}%`);}const{data,error,count}=await query.order("opportunity_score",{ascending:false});if(error)throw error;return{projects:data||[],count:count??(data?data.length:0)};}
-  return {configured,init,getClient,signUp,signIn,signOut,getSession,getProjects,getProjectDocuments,getProjectDocumentCounts,getProjectIntelligence,importProjects,getSavedProjects,saveProject,unsaveProject,getPipeline,removePipelineItem,updatePipeline,getContacts,saveContact,deleteContact,setPrimaryContact,getActivities,addActivity,completeActivity,getAlerts,saveAlert,updateAlert,deleteAlert,getMatchingProjects};
+  return { searchProjectContacts,configured,init,getClient,signUp,signIn,signOut,getSession,getProjects,getProjectDocuments,getProjectDocumentCounts,getProjectIntelligence,importProjects,getSavedProjects,saveProject,unsaveProject,getPipeline,removePipelineItem,updatePipeline,getContacts,saveContact,deleteContact,setPrimaryContact,getActivities,addActivity,completeActivity,getAlerts,saveAlert,updateAlert,deleteAlert,getMatchingProjects};
 })();
