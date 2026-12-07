@@ -34,7 +34,7 @@
       }
     }
   }
-  async function research(projectId){if(window.BuildScoutPhase15?.open){close();try{await window.BuildScoutPhase15.open(projectId);}catch(error){console.error("Project team research failed:",error);}return;}alert("Contact research is not available in this build yet.");}
+  async function research(projectId){if(window.BuildScoutPhase15?.open){close();try{await window.BuildScoutPhase15.open(projectId, window.__buildScoutCurrentProjectData || null);}catch(error){console.error("Project team research failed:",error);}return;}alert("Contact research is not available in this build yet.");}
   function close(){document.getElementById("buildScoutIntelligenceModal")?.remove();}
   window.BuildScoutIntelligence={open,close,research};
 })();
