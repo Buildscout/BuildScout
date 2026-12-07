@@ -3,7 +3,9 @@
   const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
   const clean=v=>String(v||"").trim();
   function badge(confidence){const c=clean(confidence)||"unknown";return `<span class="intel-confidence ${esc(c)}">${esc(c.replace("-"," "))}</span>`;}
+  let currentProjectData=null;
   async function open(projectId,projectName,projectData){
+    currentProjectData=projectData||null;
     const old=document.getElementById("buildScoutIntelligenceModal");if(old)old.remove();
     const modal=document.createElement("div");modal.id="buildScoutIntelligenceModal";modal.className="intel-modal";
     modal.innerHTML=`<div class="intel-box"><button class="close" onclick="BuildScoutIntelligence.close()">×</button><div class="bs-eyebrow">VERIFIED PROJECT INTELLIGENCE</div><h2>${esc(projectName||"Project")}</h2><div id="intelBody" class="muted">Loading project team, contacts and source evidence…</div></div>`;
@@ -34,7 +36,7 @@
       }
     }
   }
-  async function research(projectId){if(window.BuildScoutPhase15?.open){close();try{await window.BuildScoutPhase15.open(projectId, window.__buildScoutCurrentProjectData || null);}catch(error){console.error("Project team research failed:",error);}return;}alert("Contact research is not available in this build yet.");}
+  async function research(projectId){if(window.BuildScoutPhase15?.open){close();try{await window.BuildScoutPhase15.open(projectId, currentProjectData);}catch(error){console.error("Project team research failed:",error);}return;}alert("Contact research is not available in this build yet.");}
   function close(){document.getElementById("buildScoutIntelligenceModal")?.remove();}
   window.BuildScoutIntelligence={open,close,research};
 })();
