@@ -1,23 +1,18 @@
 window.BuildScoutDataSources = (() => {
   const markets = [
-    {country:"United States", region:"Texas", market:"Dallas–Fort Worth", source:"Municipal permit data", status:"Ready", records:0, lastSync:"Not synced"},
-    {country:"United States", region:"Texas", market:"Houston", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Texas", market:"Austin", source:"City of Austin — Issued Construction Permits", status:"Live", records:100, lastSync:"Loading…"},
-    {country:"United States", region:"Texas", market:"San Antonio", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Florida", market:"Miami–Fort Lauderdale", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Georgia", market:"Atlanta", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Arizona", market:"Phoenix", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Colorado", market:"Denver", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"Illinois", market:"Chicago", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"United States", region:"New York", market:"New York City", source:"NYC Department of Buildings — DOB Permit Issuance", status:"Ready", records:0, lastSync:"Awaiting first sync"},
-    {country:"Canada", region:"Ontario", market:"Toronto", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"Canada", region:"Ontario", market:"Ottawa", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"Canada", region:"British Columbia", market:"Vancouver", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"Canada", region:"Alberta", market:"Calgary", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"Canada", region:"Alberta", market:"Edmonton", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"},
-    {country:"Canada", region:"Quebec", market:"Montréal", source:"Municipal permit data", status:"Planned", records:0, lastSync:"—"}
+    {country:"United States", region:"Federal", market:"SAM.gov", source:"Federal contract opportunities", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"Federal", market:"USAspending", source:"Federal contract awards", status:"Planned", records:0, lastSync:"—", kind:"Project evidence"},
+    {country:"Canada", region:"Federal", market:"CanadaBuys", source:"Federal tender opportunities", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"Texas", market:"Dallas–Fort Worth", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"Texas", market:"Houston", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"Texas", market:"Austin", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"Illinois", market:"Chicago", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"United States", region:"New York", market:"New York City", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"Canada", region:"Ontario", market:"Toronto", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"Canada", region:"British Columbia", market:"Vancouver", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"Canada", region:"Alberta", market:"Calgary", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"},
+    {country:"Canada", region:"Quebec", market:"Montréal", source:"Planning / bid / project sources", status:"Planned", records:0, lastSync:"—", kind:"Project discovery"}
   ];
-
   function sourcePageHTML(){
     const connected = markets.filter(x=>x.status==="Ready" || x.status==="Live").length;
     const imported = markets.reduce((sum,m)=>sum+(Number(m.records)||0),0);
@@ -25,7 +20,7 @@ window.BuildScoutDataSources = (() => {
       <div class="pagehead">
         <div>
           <h1>North America Data Sources</h1>
-          <div class="muted">Manage construction-data coverage across the United States and Canada.</div>
+          <div class="muted">BuildScout discovers real construction projects first. Permits and awards are supporting evidence, not the project itself.</div>
         </div>
         <button class="btn primary" onclick="BuildScoutDataSources.openImport()">Data sync status</button>
       </div>
@@ -54,12 +49,12 @@ window.BuildScoutDataSources = (() => {
       </div>
       <div class="panel" style="margin-top:14px">
         <h2>How North America coverage works</h2>
-        <p class="muted">BuildScout connects official public or licensed construction sources, normalizes them into one project format, and refreshes verified production records on a controlled schedule.</p>
+        <p class="muted">BuildScout separates project discovery from supporting evidence. A project must come from a real project signal such as a planning record, procurement notice, bid opportunity, development announcement or licensed project source. Permits can corroborate a project but cannot qualify by themselves.</p>
         <div class="grid">
-          <div class="source-card"><h3>1. Connect</h3><p class="muted">Add an official public or licensed construction-data source.</p></div>
-          <div class="source-card"><h3>2. Normalize</h3><p class="muted">Map source fields into BuildScout project, company, location, and stage fields.</p></div>
-          <div class="source-card"><h3>3. Verify</h3><p class="muted">Preserve provenance, reject malformed records, and keep unknown values unknown.</p></div>
-          <div class="source-card"><h3>4. Sync</h3><p class="muted">Server-side jobs insert new projects and update source-owned fields without duplicating records.</p></div>
+          <div class="source-card"><h3>1. Discover</h3><p class="muted">Find real project signals from planning, procurement, bid and development sources.</p></div>
+          <div class="source-card"><h3>2. Qualify</h3><p class="muted">Reject permit-only records and score candidates using project-specific evidence.</p></div>
+          <div class="source-card"><h3>3. Enrich</h3><p class="muted">Attach plans, specs, companies, contacts, dates and project events when evidence supports them.</p></div>
+          <div class="source-card"><h3>4. Verify</h3><p class="muted">Keep source URLs, timestamps and confidence with every important project fact.</p></div>
         </div>
       </div>
     `;
@@ -74,13 +69,14 @@ window.BuildScoutDataSources = (() => {
 
   function tableHTML(rows){
     return `<div style="overflow:auto"><table><thead><tr>
-      <th>Country</th><th>State / Province</th><th>Market</th><th>Source</th><th>Status</th><th>Records</th><th>Last sync</th><th></th>
+      <th>Country</th><th>Region</th><th>Market</th><th>Source</th><th>Coverage</th><th>Status</th><th>Records</th><th>Last sync</th><th></th>
     </tr></thead><tbody>${rows.map(m=>`
       <tr>
         <td>${esc2(m.country)}</td>
         <td>${esc2(m.region)}</td>
         <td><b>${esc2(m.market)}</b></td>
         <td>${esc2(m.source)}</td>
+        <td>${esc2(m.kind||"Project discovery")}</td>
         <td>${badge(m.status)}</td>
         <td>${Number(m.records||0).toLocaleString()}</td>
         <td>${esc2(m.lastSync)}</td>
