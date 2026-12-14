@@ -61,7 +61,7 @@
     }
 
     const script=document.createElement('script');
-    script.src='phase16-contact-research-results.js?v=20261214-1';
+    script.src='phase17-public-web-contact-research.js?v=20261214-1';
     script.async=true;
     script.dataset.buildscoutPhase15Loader='1';
     script.onload=async()=>{
