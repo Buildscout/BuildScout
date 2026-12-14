@@ -83,7 +83,7 @@ function scoreCandidate(candidate) {
 
   return {
     score: boundedScore,
-    status: qualifies ? "qualified" : (type === "planning_application" && !hasAddress ? "research_required" : "new"),
+    status: qualifies ? "qualified" : "new",
     reasons
   };
 }
