@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   const source = await sourceRecord();
   if (!source) return res.status(404).json({ error: "source_not_registered", source: DALLAS_PLANNING_SOURCE.key });
 
-  if (!["testing", "live"].includes(source.production_status)) {
+  if (!["testing", "live"].includes(source.production_status) || (source.production_status === "live" && source.terms_reviewed !== true)) {
     return res.status(409).json({
       error: "source_not_enabled",
       source: DALLAS_PLANNING_SOURCE.key,
