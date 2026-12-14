@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!["testing", "live"].includes(source.production_status)) {
+  if (!["testing", "live"].includes(source.production_status) || (source.production_status === "live" && source.terms_reviewed !== true)) {
     return res.status(409).json({
       error: "source_not_enabled",
       source: HOUSTON_PLATTRACKER_SOURCE.key,
