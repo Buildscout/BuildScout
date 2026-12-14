@@ -84,12 +84,16 @@ function likelyPerson(r,company){
   if(!/linkedin\.com\/in/i.test(url))return null;
   const name=(t.split(/\s+[-|]\s+/)[0]||"").trim();
   if(!/^[A-Z][A-Za-z'’-]+(?:\s+[A-Z][A-Za-z'’-]+){1,3}$/.test(name))return null;
-  const roleMatch=t.match(/(?:[-|]\s*)(Estimator|Project Manager|Preconstruction[^-|]*|Purchasing[^-|]*|Procurement[^-|]*|Project Executive|Vice President[^-|]*|President[^-|]*)/i);
+  const roleMatch=(t+" "+s).match(/(?:[-|,:]\s*)?(Estimator|Senior Estimator|Project Manager|Senior Project Manager|Assistant Project Manager|Preconstruction[^-|,:]*|Purchasing[^-|,:]*|Procurement[^-|,:]*|Project Executive|Vice President[^-|,:]*|President[^-|,:]*)/i);
   const role=roleMatch?String(roleMatch[1]).trim():"";
-  let companyMatch=false;
-  try{companyMatch=new RegExp(escapeRegExp(company),"i").test(s+t);}catch(_){}
+  const aliases=companyVariants(company);
+  const hay=(s+" "+t).toLowerCase();
+  const companyMatch=aliases.some(alias=>{
+    const normalized=alias.toLowerCase().replace(/[^a-z0-9]+/g,"").trim();
+    return normalized && hay.replace(/[^a-z0-9]+/g,"").includes(normalized);
+  });
   if(!role&&!companyMatch)return null;
-  return {name,role:role||"Construction professional",company,source:url,title:t,snippet:s,confidence:role?75:55};
+  return {name,role:role||"Construction professional",company,source:url,title:t,snippet:s,confidence:role?80:60};
 }
 
 export default async function handler(req,res){
