@@ -1,4 +1,5 @@
 import { upsertProjectCandidates } from "./project-discovery.js";
+import { researchDallasCase, researchToFields } from "./dallas-case-research.js";
 
 export const DALLAS_PLANNING_SOURCE = {
   key: "dallas-planning-development",
@@ -57,7 +58,7 @@ function recordUrl(layerId, objectId) {
   return url + "?" + params.toString();
 }
 
-function normalizeRecord(layer, record, checkedAt) {
+function normalizeRecord(layer, record, checkedAt, research = null) {
   const objectId = first(record, ["OBJECTID"]);
   const externalId = first(record, layer.recordIdFields);
   if (!objectId || !externalId) return null;
@@ -81,19 +82,29 @@ function normalizeRecord(layer, record, checkedAt) {
     first(record, ["SPECIFICUSE"]) && !isPd ? "Specific use: " + first(record, ["SPECIFICUSE"]) : ""
   ].filter(Boolean);
 
+  const researched = researchToFields(research);
+  const researchedName = clean(researched.research_project_name);
+  const researchedDescription = clean(researched.research_description);
+  const finalTitle = researchedName
+    ? "Dallas Zoning Case: " + researchedName
+    : title;
+  const finalDescription = researchedDescription
+    ? researchedDescription
+    : descriptionParts.join(" ") || "Dallas planning and development record";
+
   return {
     source_id: null,
     external_id: layer.key + ":" + externalId,
     candidate_type: "planning_application",
-    title,
-    description: descriptionParts.join(" | ") || "Dallas planning and development record",
+    title: finalTitle,
+    description: finalDescription,
     country_code: "US",
     region: "TX",
     market: "Dallas",
-    street_address: null,
-    postal_code: null,
+    street_address: researched.street_address || null,
+    postal_code: researched.postal_code || null,
     source_url: recordUrl(layer.id, objectId),
-    document_url: null,
+    document_url: researched.document_url || null,
     discovered_at: checkedAt,
     last_seen_at: checkedAt,
     raw_payload: {
@@ -116,7 +127,11 @@ function normalizeRecord(layer, record, checkedAt) {
       ordinanceNumber: first(record, ["ORD_NUM"]),
       latitude: location.latitude,
       longitude: location.longitude,
-      authoritativeLayerUrl: DALLAS_PLANNING_SOURCE.baseUrl + "/" + layer.id
+      authoritativeLayerUrl: DALLAS_PLANNING_SOURCE.baseUrl + "/" + layer.id,
+      caseResearch: research || null,
+      researchSourceUrl: researched.research_source_url || null,
+      usefulProjectSignal: researched.useful_project_signal === true,
+      zoningOnlyChange: researched.zoning_only_change === true
     }
   };
 }
@@ -160,7 +175,7 @@ async function fetchLayer(layer, { maxRecords, pageSize }) {
   return records;
 }
 
-export async function fetchDallasPlanningCandidates({ maxRecords = 5000, pageSize = 500 } = {}) {
+export async function fetchDallasPlanningCandidates({ maxRecords = 5000, pageSize = 500, researchLimit = 100 } = {}) {
   const max = Math.max(1, Math.min(Number(maxRecords) || 5000, 20000));
   const checkedAt = new Date().toISOString();
   const candidates = [];
@@ -182,7 +197,43 @@ export async function fetchDallasPlanningCandidates({ maxRecords = 5000, pageSiz
     if (candidates.length >= max) break;
   }
 
-  return { source: DALLAS_PLANNING_SOURCE, checkedAt, fetched, eligible: candidates.length, candidates };
+  const researchCap = Math.max(0, Math.min(Number(researchLimit) || 100, candidates.length));
+  let researched = 0;
+
+  for (let i = 0; i < researchCap; i += 3) {
+    const batch = candidates.slice(i, i + 3);
+    await Promise.all(batch.map(async (candidate) => {
+      const caseNumber = clean(candidate.raw_payload?.caseNumber);
+      if (!caseNumber) return;
+      const research = await researchDallasCase(caseNumber);
+      if (!research) return;
+
+      const fields = researchToFields(research);
+      if (fields.street_address) candidate.street_address = fields.street_address;
+      if (fields.postal_code) candidate.postal_code = fields.postal_code;
+      if (fields.document_url) candidate.document_url = fields.document_url;
+      if (fields.research_project_name) candidate.title = "Dallas Zoning Case: " + fields.research_project_name;
+      if (fields.research_description) candidate.description = fields.research_description;
+
+      candidate.raw_payload = {
+        ...candidate.raw_payload,
+        caseResearch: research,
+        researchSourceUrl: fields.research_source_url || null,
+        usefulProjectSignal: fields.useful_project_signal === true,
+        zoningOnlyChange: fields.zoning_only_change === true
+      };
+      researched += 1;
+    }));
+  }
+
+  return {
+    source: DALLAS_PLANNING_SOURCE,
+    checkedAt,
+    fetched,
+    eligible: candidates.length,
+    researched,
+    candidates
+  };
 }
 
 export async function ingestDallasPlanningCandidates(options = {}) {
