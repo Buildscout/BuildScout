@@ -38,10 +38,10 @@
   }
   async function research(projectId){
     const launch=async()=>{
-      if(window.BuildScoutPhase15?.open){
+      if(window.BuildScoutPhase17?.open){
         close();
         try{
-          await window.BuildScoutPhase15.open(projectId,currentProjectData);
+          await window.BuildScoutPhase17.open(projectId,currentProjectData);
         }catch(error){
           console.error("Project team research failed:",error);
           alert("Project team research failed to open: "+(error?.message||String(error)));
@@ -51,29 +51,27 @@
       return false;
     };
 
+    // Always prefer the current research engine. Older Phase 15/16 loaders may
+    // already be cached on the page and must not block the newer implementation.
     if(await launch()) return;
 
-    // If an older loader tag exists but never registered Phase 15, its load event
-    // has already fired. Waiting on that event forever makes the button appear dead.
-    const stale=document.querySelector('script[data-buildscout-phase15-loader]');
-    if(stale){
-      stale.remove();
-    }
+    document.querySelectorAll('script[data-buildscout-phase15-loader],script[data-buildscout-phase17-loader]').forEach(s=>s.remove());
 
     const script=document.createElement('script');
-    script.src='phase17-public-web-contact-research.js?v=20261214-1';
+    script.src='phase17-public-web-contact-research.js?v=20261214-2';
     script.async=true;
-    script.dataset.buildscoutPhase15Loader='1';
+    script.dataset.buildscoutPhase17Loader='1';
     script.onload=async()=>{
       if(!(await launch())){
-        alert("Contact research loaded but did not register. Please refresh once and try again.");
+        alert("Public-web contact research loaded but did not register. Please refresh once and try again.");
       }
     };
     script.onerror=()=>{
-      alert("Contact research could not load. Please refresh once and try again.");
+      alert("Public-web contact research could not load. Please refresh once and try again.");
     };
     document.body.appendChild(script);
   }
+
   function close(){document.getElementById("buildScoutIntelligenceModal")?.remove();}
   window.BuildScoutIntelligence={open,close,research};
 })();
