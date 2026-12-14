@@ -53,6 +53,50 @@ async function insertProjects(rows) {
   return saved;
 }
 
+async function getSourceNames(sourceIds) {
+  const ids = [...new Set(sourceIds.map(value => clean(value)).filter(Boolean))];
+  if (!ids.length) return new Map();
+  const query = new URLSearchParams({
+    select: "id,source_name,source_type",
+    id: `in.(${ids.join(",")})`
+  });
+  const rows = await supabaseJson(`source_registry?${query.toString()}`);
+  return new Map((Array.isArray(rows) ? rows : []).map(row => [String(row.id), row]));
+}
+
+async function addProjectSources(links, candidatesById, sourceNames) {
+  const rows = [];
+  for (const link of links) {
+    const candidate = candidatesById.get(link.candidateId);
+    if (!candidate?.source_url) continue;
+    const source = sourceNames.get(String(candidate.source_id));
+    rows.push({
+      project_id: link.projectId,
+      source_name: source?.source_name || "BuildScout Project Discovery",
+      source_type: source?.source_type === "licensed_provider" ? "licensed_provider" : "official_public_record",
+      source_record_id: candidate.external_id || candidate.id,
+      source_url: candidate.source_url,
+      observed_at: candidate.last_seen_at || new Date().toISOString(),
+      verified_at: new Date().toISOString(),
+      confidence: "source-backed",
+      metadata: {
+        candidate_type: candidate.candidate_type,
+        qualification_score: Number(candidate.qualification_score) || 0,
+        document_url: candidate.document_url || null
+      }
+    });
+  }
+
+  for (const batch of chunk(rows, 100)) {
+    if (!batch.length) continue;
+    await supabaseJson("project_sources?on_conflict=project_id,source_name,source_record_id", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: batch
+    });
+  }
+}
+
 export async function promoteQualifiedCandidates(candidateIds = []) {
   const candidates = await getCandidates(candidateIds);
   const rejected = [];
@@ -130,6 +174,9 @@ export async function promoteQualifiedCandidates(candidateIds = []) {
   }
 
   const links = linkForInsert.filter(link => link.projectId);
+  const candidatesById = new Map(candidates.map(candidate => [String(candidate.id), candidate]));
+  const sourceNames = await getSourceNames(candidates.map(candidate => candidate.source_id));
+  await addProjectSources(links, candidatesById, sourceNames);
 
   for (const link of links) {
     await supabaseJson(\`project_candidates?id=eq.\${encodeURIComponent(link.candidateId)}\`, {
