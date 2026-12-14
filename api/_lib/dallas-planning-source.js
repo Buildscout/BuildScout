@@ -205,7 +205,7 @@ export async function fetchDallasPlanningCandidates({ maxRecords = 5000, pageSiz
     await Promise.all(batch.map(async (candidate) => {
       const caseNumber = clean(candidate.raw_payload?.caseNumber);
       if (!caseNumber) return;
-      const research = await researchDallasCase(caseNumber);
+      const research = await researchDallasCase(caseNumber, candidate.raw_payload || {});
       if (!research) return;
 
       const fields = researchToFields(research);
