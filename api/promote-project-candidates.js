@@ -8,8 +8,8 @@ async function authenticate(req) {
 
   const { url, serviceRoleKey } = getSupabaseConfig();
   try {
-    const response = await fetch(\`\${url}/auth/v1/user\`, {
-      headers: { apikey: serviceRoleKey, Authorization: \`Bearer \${token}\` }
+    const response = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${token}` }
     });
     return response.ok ? response.json() : null;
   } catch {
