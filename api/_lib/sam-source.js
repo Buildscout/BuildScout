@@ -176,11 +176,12 @@ export async function fetchSamConstructionOpportunities({
 }
 
 export async function ingestSamConstructionOpportunities(options = {}) {
-  const report = await fetchSamConstructionOpportunities(options);
+  const { sourceId, ...fetchOptions } = options;
+  const report = await fetchSamConstructionOpportunities(fetchOptions);
   const persisted = await upsertProjectCandidates(
     report.candidates.map(candidate => ({
       ...candidate,
-      source_key: SAM_SOURCE.key
+      source_id: sourceId || null
     }))
   );
 
