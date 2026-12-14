@@ -145,8 +145,8 @@ export async function researchDallasCase(caseNumber) {
     seen.add(result.url);
 
     const html = await fetchText(result.url);
-    const parsed = extractCase(html || result.snippet, needle);
-    if (!parsed) continue;
+    const parsed = extractCase(html, needle) || extractCase(result.snippet, needle);
+    if (!parsed || !parsed.address) continue;
 
     const sourceText = [parsed.projectName, parsed.description, parsed.address].filter(Boolean).join(" ");
     const docUrl = documentationUrl(html, result.url, needle);
