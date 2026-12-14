@@ -29,8 +29,12 @@
       const token=await sessionToken();
       if(!token)throw new Error("Your session expired. Please sign in again.");
       const r=await fetch("/api/public-web-research",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({company:co,location:loc,project:name})});
-      const data=await r.json();
-      if(!r.ok)throw new Error(data?.message||data?.error||"Public web research failed.");
+      const raw=await r.text();
+      let data=null;
+      try{data=raw?JSON.parse(raw):null;}catch(_){
+        throw new Error("Research API returned HTTP "+r.status+" instead of JSON. Response starts: "+raw.slice(0,180));
+      }
+      if(!r.ok)throw new Error(data?.message||data?.error||"Public web research failed (HTTP "+r.status+").");
       state.results=data.results||[];
       state.candidates=(data.people||[]).map(x=>({name:x.name,first:x.name?.split(" ")[0]||"",last:x.name?.split(" ").slice(1).join(" ")||"",company:x.company||co,role:x.role||"Construction professional",source:x.source||"",notes:x.snippet||"",verified:false,saved:false}));
       status.textContent="Research complete: "+state.results.length+" source results and "+state.candidates.length+" likely people found. Review the evidence before saving anyone.";
