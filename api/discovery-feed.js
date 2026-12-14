@@ -84,7 +84,37 @@ export default async function handler(req, res) {
     if (region) params.set("region", "eq." + region);
     if (market) params.set("market", "ilike.*" + market.replace(/\*/g, "") + "*");
     if (type) params.set("candidate_type", "eq." + type);
-    if (sourceKey) params.set("source_id", "not.is.null");
+    if (sourceKey) {
+      const sourceEndpoint = new URL(url + "/rest/v1/source_registry");
+      sourceEndpoint.searchParams.set("select", "id");
+      sourceEndpoint.searchParams.set("source_key", "eq." + sourceKey);
+      sourceEndpoint.searchParams.set("limit", "1");
+
+      const sourceResponse = await fetch(sourceEndpoint, {
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: "Bearer " + serviceRoleKey
+        }
+      });
+
+      if (!sourceResponse.ok) {
+        throw new Error("Source lookup failed: " + (await sourceResponse.text()).slice(0, 500));
+      }
+
+      const sourceRows = await sourceResponse.json();
+      const sourceId = sourceRows?.[0]?.id;
+      if (!sourceId) {
+        return res.status(200).json({
+          status: "success",
+          page,
+          pageSize,
+          total: 0,
+          filters: { country: country || null, region: region || null, market: market || null, candidateType: type || null, sourceKey },
+          candidates: []
+        });
+      }
+      params.set("source_id", "eq." + sourceId);
+    }
 
     const response = await fetch(url + "/rest/v1/project_candidates?" + params.toString(), {
       headers: {
