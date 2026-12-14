@@ -34,10 +34,10 @@ async function getCandidates(ids) {
   if (!encoded.length) return [];
   const query = new URLSearchParams({
     select: "id,source_id,external_id,candidate_type,title,description,country_code,region,market,street_address,postal_code,source_url,document_url,raw_payload,qualification_status,qualification_score,project_id",
-    id: \`in.(\${encoded.join(",")})\`,
+    id: `in.(${encoded.join(",")})`,
     order: "created_at.asc"
   });
-  return await supabaseJson(\`project_candidates?\${query.toString()}\`);
+  return await supabaseJson(`project_candidates?${query.toString()}`);
 }
 
 async function insertProjects(rows) {
@@ -119,10 +119,10 @@ export async function promoteQualifiedCandidates(candidateIds = []) {
   for (const url of urls) {
     const query = new URLSearchParams({
       select: "id,source_url",
-      source_url: \`eq.\${url}\`,
+      source_url: `eq.${url}`,
       limit: "1"
     });
-    const rows = await supabaseJson(\`projects?\${query.toString()}\`);
+    const rows = await supabaseJson(`projects?${query.toString()}`);
     if (Array.isArray(rows) && rows[0]) existingByUrl.set(url, rows[0]);
   }
 
@@ -179,7 +179,7 @@ export async function promoteQualifiedCandidates(candidateIds = []) {
   await addProjectSources(links, candidatesById, sourceNames);
 
   for (const link of links) {
-    await supabaseJson(\`project_candidates?id=eq.\${encodeURIComponent(link.candidateId)}\`, {
+    await supabaseJson(`project_candidates?id=eq.${encodeURIComponent(link.candidateId)}`, {
       method: "PATCH",
       prefer: "return=minimal",
       body: {
