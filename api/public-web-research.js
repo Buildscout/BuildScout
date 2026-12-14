@@ -14,18 +14,12 @@ async function authenticate(req){
 }
 
 function strip(s){
-  return clean(s)
-    .replace(/<[^>]*>/g,"")
-    .replace(/&amp;/g,"&")
-    .replace(/&#39;/g,"'")
-    .replace(/&quot;/g,'"')
-    .replace(/&lt;/g,"<")
-    .replace(/&gt;/g,">");
+  return clean(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">");
 }
 
 function resultsFromHtml(html){
   const out=[];
-  const re=/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>[\\s\\S]*?<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+  const re=/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while((m=re.exec(html))&&out.length<10){
     const url=strip(m[1]),title=strip(m[2]),snippet=strip(m[3]);
@@ -35,13 +29,13 @@ function resultsFromHtml(html){
 }
 
 function escapeRegExp(s){
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\/[.*+?^()|[\\]\\\\]/g,"\\\\$&"");
+  return String(s).replace(/[.*+?^\$()|[\]\\]/g,"\\$&");
 }
 
 function likelyPerson(r,company){
   const t=r.title||"",s=r.snippet||"",url=r.url||"";
   if(!/linkedin\.com\/in/i.test(url))return null;
-  const name=(t.split(/\\s+[-|]\\s+/)[0]||"").trim();
+  const name=(t.split(/\s+[-|]\s+/)[0]||"").trim();
   if(!/^[A-Z][A-Za-z'’-]+(?:\s+[A-Z][A-Za-z'’-]+){1,3}$/.test(name))return null;
   const roleMatch=t.match(/(?:[-|]\s*)(Estimator|Project Manager|Preconstruction[^-|]*|Purchasing[^-|]*|Procurement[^-|]*|Project Executive|Vice President[^-|]*|President[^-|]*)/i);
   const role=roleMatch?String(roleMatch[1]).trim():"";
@@ -54,9 +48,7 @@ function likelyPerson(r,company){
 export default async function handler(req,res){
   res.setHeader("Cache-Control","no-store");
   try{
-    if(req.method==="GET"){
-      return res.status(200).json({status:"ok",service:"public-web-research",version:"20261214-4"});
-    }
+    if(req.method==="GET")return res.status(200).json({status:"ok",service:"public-web-research",version:"20261214-5"});
     if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
 
     const user=await authenticate(req);
@@ -101,27 +93,12 @@ export default async function handler(req,res){
     const people=[],pseen=new Set();
     results.forEach(r=>{
       const p=likelyPerson(r,company);
-      if(p&&!pseen.has(p.name)){
-        pseen.add(p.name);
-        people.push(p);
-      }
+      if(p&&!pseen.has(p.name)){pseen.add(p.name);people.push(p);}
     });
 
-    return res.status(200).json({
-      status:"complete",
-      company,
-      location,
-      project,
-      queries:qs,
-      result_count:results.length,
-      people:people.slice(0,12),
-      results
-    });
+    return res.status(200).json({status:"complete",company,location,project,queries:qs,result_count:results.length,people:people.slice(0,12),results});
   }catch(e){
     console.error("public web research failed",e);
-    return res.status(500).json({
-      error:"public_web_research_failed",
-      message:e?.message||String(e)
-    });
+    return res.status(500).json({error:"public_web_research_failed",message:e?.message||String(e)});
   }
 }
