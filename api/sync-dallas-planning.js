@@ -58,11 +58,13 @@ export default async function handler(req, res) {
   try {
     const maxRecords = Math.max(1, Math.min(Math.floor(Number(req.query?.limit ?? req.body?.limit) || 5000), 20000));
     const pageSize = Math.max(25, Math.min(Math.floor(Number(req.query?.pageSize ?? req.body?.pageSize) || 500), 2000));
+    const researchLimit = Math.max(0, Math.min(Math.floor(Number(req.query?.researchLimit ?? req.body?.researchLimit) || 100), 500));
 
     const report = await ingestDallasPlanningCandidates({
       sourceId: source.id,
       maxRecords,
-      pageSize
+      pageSize,
+      researchLimit
     });
 
     return res.status(200).json({
