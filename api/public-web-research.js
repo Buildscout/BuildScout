@@ -74,9 +74,7 @@ function companyVariants(company){
 }
 
 function escapeRegExp(s){
-  return String(s).replace(/[.*+?^\$()|[\]\\]/g,"\\function escapeRegExp(s){
-  return String(s).replace(/[.*+?^\$()|[\]\\]/g,"\\$&");
-}");
+  return String(s).replace(/[.*+?^\\$()|[\\]\\\\]/g,"\\$&");
 }
 
 function likelyPerson(r,company){
