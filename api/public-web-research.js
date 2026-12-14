@@ -35,15 +35,15 @@ function resultsFromHtml(html){
 }
 
 function escapeRegExp(s){
-  return String(s).replace(/[.*+?^()|[\\]\\\\]/g,"\\\\$&");
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\/[.*+?^()|[\\]\\\\]/g,"\\\\$&"");
 }
 
 function likelyPerson(r,company){
   const t=r.title||"",s=r.snippet||"",url=r.url||"";
-  if(!/linkedin\.com\\/in/i.test(url))return null;
+  if(!/linkedin\.com\/in/i.test(url))return null;
   const name=(t.split(/\\s+[-|]\\s+/)[0]||"").trim();
-  if(!/^[A-Z][A-Za-z'’-]+(?:\\s+[A-Z][A-Za-z'’-]+){1,3}$/.test(name))return null;
-  const roleMatch=t.match(/(?:[-|]\\s*)(Estimator|Project Manager|Preconstruction[^-|]*|Purchasing[^-|]*|Procurement[^-|]*|Project Executive|Vice President[^-|]*|President[^-|]*)/i);
+  if(!/^[A-Z][A-Za-z'’-]+(?:\s+[A-Z][A-Za-z'’-]+){1,3}$/.test(name))return null;
+  const roleMatch=t.match(/(?:[-|]\s*)(Estimator|Project Manager|Preconstruction[^-|]*|Purchasing[^-|]*|Procurement[^-|]*|Project Executive|Vice President[^-|]*|President[^-|]*)/i);
   const role=roleMatch?String(roleMatch[1]).trim():"";
   let companyMatch=false;
   try{companyMatch=new RegExp(escapeRegExp(company),"i").test(s+t);}catch(_){}
