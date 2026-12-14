@@ -56,8 +56,27 @@ function resultsFromHtml(html){
   return out;
 }
 
+function normalizeCompany(raw){
+  return clean(raw)
+    .replace(/\*{2,}MAIN\*{2,}/gi,"")
+    .replace(/\s{2,}/g," ")
+    .replace(/\s*\([^)]*\)\s*$/,"")
+    .trim();
+}
+
+function companyVariants(company){
+  const base=normalizeCompany(company);
+  const variants=[base];
+  if(/harvey[-\s]+cleary/i.test(base)){
+    variants.push("Harvey Cleary","Harvey-Cleary","Harvey | Harvey-Cleary");
+  }
+  return [...new Set(variants.filter(Boolean))];
+}
+
 function escapeRegExp(s){
+  return String(s).replace(/[.*+?^\$()|[\]\\]/g,"\\function escapeRegExp(s){
   return String(s).replace(/[.*+?^\$()|[\]\\]/g,"\\$&");
+}");
 }
 
 function likelyPerson(r,company){
@@ -83,19 +102,23 @@ export default async function handler(req,res){
     if(!user?.id)return res.status(401).json({error:"unauthorized"});
 
     const body=req.body||{};
-    const company=clean(body.company);
+    const rawCompany=clean(body.company);
+    const company=normalizeCompany(rawCompany);
     const location=clean(body.location)||"Austin, TX";
     const project=clean(body.project);
     if(!company)return res.status(400).json({error:"company_required"});
 
+    const names=companyVariants(company);
+    const searchNames=names.slice(0,3);
     const qs=[
-      '"'+company+'" estimator '+location,
-      '"'+company+'" "project manager" '+location,
-      '"'+company+'" preconstruction '+location,
-      '"'+company+'" purchasing procurement '+location,
-      'site:linkedin.com/in "'+company+'" estimator '+location,
-      'site:linkedin.com/in "'+company+'" "project manager" '+location,
-      project?'"'+company+'" "'+project+'"':null
+      '"'+searchNames[0]+'" estimator '+location,
+      '"'+searchNames[0]+'" "project manager" '+location,
+      '"'+searchNames[0]+'" preconstruction '+location,
+      '"'+searchNames[0]+'" purchasing procurement '+location,
+      'site:linkedin.com/in "'+searchNames[0]+'" estimator '+location,
+      'site:linkedin.com/in "'+searchNames[0]+'" "project manager" '+location,
+      project?'"'+searchNames[0]+'" "'+project+'"':null,
+      searchNames[1]&&searchNames[1]!==searchNames[0]?'site:linkedin.com/in "'+searchNames[1]+'" Austin':null
     ].filter(Boolean);
 
     const all=[];
@@ -121,8 +144,15 @@ export default async function handler(req,res){
     }
 
     const seen=new Set();
+    const companyTerms=names.map(x=>x.toLowerCase().replace(/[^a-z0-9]+/g," ").trim()).filter(Boolean);
     const results=all.filter(x=>{
       if(seen.has(x.url))return false;
+      const hay=(x.title+" "+x.snippet+" "+x.url).toLowerCase();
+      const relevant=companyTerms.some(term=>{
+        const compact=term.replace(/\s+/g,"");
+        return hay.includes(term)||hay.replace(/[^a-z0-9]+/g,"").includes(compact);
+      });
+      if(!relevant)return false;
       seen.add(x.url);
       return true;
     }).slice(0,30);
