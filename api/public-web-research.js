@@ -32,9 +32,13 @@ function likelyPerson(r,company){
 }
 export default async function handler(req,res){
   try{
+    res.setHeader("Cache-Control","no-store");
+    if(req.method==="GET"){
+      return res.status(200).json({status:"ok",service:"public-web-research",version:"20261214-3"});
+    }
+    if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
     const user=await authenticate(req);
     if(!user?.id)return res.status(401).json({error:"unauthorized"});
-    if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
     const body=req.body||{},company=clean(body.company),location=clean(body.location)||"Austin, TX",project=clean(body.project);
     if(!company)return res.status(400).json({error:"company_required"});
     const qs=[
