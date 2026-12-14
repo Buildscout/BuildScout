@@ -32,6 +32,59 @@ function isOfficial(url) {
   } catch { return false; }
 }
 
+
+
+async function fetchDallasParcelAddress(latitude, longitude) {
+  if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return null;
+
+  const params = new URLSearchParams({
+    f: "pjson",
+    where: "1=1",
+    outFields: "ST_NUM,ST_NAME,ST_TYPE,ST_DIR,CITY,TAXPAZIP,PROPNAM",
+    returnGeometry: "false",
+    resultRecordCount: "5",
+    geometry: JSON.stringify({
+      x: Number(longitude),
+      y: Number(latitude),
+      spatialReference: { wkid: 4326 }
+    }),
+    geometryType: "esriGeometryPoint",
+    inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects"
+  });
+
+  const url = "https://gis.dallascityhall.com/arcgis/rest/services/Basemap/DallasTaxParcels/FeatureServer/0/query?" + params.toString();
+  const body = await fetchText(url, { accept: "application/json,*/*", timeoutMs: 10000 });
+  if (!body) return null;
+
+  try {
+    const json = JSON.parse(body);
+    const attributes = json?.features?.[0]?.attributes;
+    if (!attributes) return null;
+
+    const parts = [
+      clean(attributes.ST_NUM),
+      clean(attributes.ST_DIR),
+      clean(attributes.ST_NAME),
+      clean(attributes.ST_TYPE)
+    ].filter(Boolean);
+
+    if (!parts.length) return null;
+
+    const address = parts.join(" ") + ", " +
+      clean(attributes.CITY || "Dallas") + ", TX " +
+      clean(attributes.TAXPAZIP);
+
+    return {
+      address: clean(address).replace(/,\s*$/, ""),
+      propertyName: clean(attributes.PROPNAM) || null,
+      sourceUrl: url
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchText(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 8000);
@@ -136,7 +189,7 @@ function looksLikeZoningOnlyChange(text) {
   return /\b(text amendment|parking requirements? only|sign regulations?|setback (?:change|amendment)|no change to (?:site plan|landscaping|parking|signs)|development code amendment)\b/i.test(text || "");
 }
 
-export async function researchDallasCase(caseNumber) {
+export async function researchDallasCase(caseNumber, location = {}) {
   const needle = clean(caseNumber);
   if (!needle) return null;
 
@@ -181,6 +234,23 @@ export async function researchDallasCase(caseNumber) {
       usefulProjectSignal: useful,
       zoningOnlyChange: looksLikeZoningOnlyChange(sourceText),
       query: result.query
+    };
+  }
+
+  const parcel = await fetchDallasParcelAddress(location.latitude, location.longitude);
+  if (parcel?.address) {
+    return {
+      caseNumber: needle,
+      address: parcel.address,
+      projectName: null,
+      status: null,
+      description: null,
+      sourceUrl: parcel.sourceUrl,
+      documentationUrl: null,
+      official: true,
+      usefulProjectSignal: false,
+      zoningOnlyChange: false,
+      query: "Dallas official parcel lookup"
     };
   }
 
