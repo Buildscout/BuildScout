@@ -262,6 +262,7 @@ function authInputStyle() {
   `;
 }
 
+function cleanCompanyLabel(value){return String(value||"").replace(/\s*\*\*\*[^*]+\*\*\*/g,"").replace(/\s+/g," ").trim();}
 function esc(value) {
   return String(value == null ? "" : value)
     .replace(/&/g, "&amp;")
@@ -1018,7 +1019,7 @@ if (score >= 90) {
 
             <p>
               <b>General contractor</b><br>
-              ${esc(p.gc || "Not identified yet")}
+              ${esc(cleanCompanyLabel(p.gc) || "Not identified yet")}
             </p>
           </div>
 
