@@ -1,5 +1,5 @@
 (() => {
-  if (window.__buildScoutPhase15Loaded) return;
+  if (window.BuildScoutPhase15?.open) return;
   window.__buildScoutPhase15Loaded = true;
 
   const esc = (v='') => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
