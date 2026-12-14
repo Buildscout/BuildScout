@@ -40,24 +40,38 @@
     const launch=async()=>{
       if(window.BuildScoutPhase15?.open){
         close();
-        try{await window.BuildScoutPhase15.open(projectId,currentProjectData);}catch(error){console.error("Project team research failed:",error);alert("Project team research failed to open: "+(error?.message||String(error)));}
+        try{
+          await window.BuildScoutPhase15.open(projectId,currentProjectData);
+        }catch(error){
+          console.error("Project team research failed:",error);
+          alert("Project team research failed to open: "+(error?.message||String(error)));
+        }
         return true;
       }
       return false;
     };
-    if(await launch())return;
-    const existing=document.querySelector('script[data-buildscout-phase15-loader]');
-    if(existing){
-      existing.addEventListener('load',()=>launch(),{once:true});
-      existing.addEventListener('error',()=>alert("Contact research could not load. Please hard-refresh once and try again."),{once:true});
-      return;
+
+    if(await launch()) return;
+
+    // If an older loader tag exists but never registered Phase 15, its load event
+    // has already fired. Waiting on that event forever makes the button appear dead.
+    const stale=document.querySelector('script[data-buildscout-phase15-loader]');
+    if(stale){
+      stale.remove();
     }
+
     const script=document.createElement('script');
-    script.src='phase15-contact-research-engine.js?v=20261214-2';
+    script.src='phase15-contact-research-engine.js?v=20261214-3';
     script.async=true;
     script.dataset.buildscoutPhase15Loader='1';
-    script.onload=()=>{if(!launch())alert("Contact research loaded but did not register. Please hard-refresh once.");};
-    script.onerror=()=>alert("Contact research could not load. Please hard-refresh once and try again.");
+    script.onload=async()=>{
+      if(!(await launch())){
+        alert("Contact research loaded but did not register. Please refresh once and try again.");
+      }
+    };
+    script.onerror=()=>{
+      alert("Contact research could not load. Please refresh once and try again.");
+    };
     document.body.appendChild(script);
   }
   function close(){document.getElementById("buildScoutIntelligenceModal")?.remove();}
