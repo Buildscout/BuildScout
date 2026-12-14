@@ -49,6 +49,7 @@ values
 ('chicago-building-permits','City of Chicago — Building Permits','Chicago, IL, USA','City of Chicago','official_public_record','chicago','daily','live',true),
 ('austin-issued-permits','City of Austin — Issued Construction Permits','Austin, TX, USA','City of Austin','official_public_record','austin','daily','live',true),
 ('nyc-dob-permits','NYC Department of Buildings — Permit Issuance','New York City, NY, USA','NYC Department of Buildings','official_public_record','nyc','daily','testing',true),
-('dallas-building-permits','Dallas construction / permit records','Dallas, TX, USA','City of Dallas','official_public_record','dallas','daily','testing',true)
+('dallas-building-permits','Dallas construction / permit records','Dallas, TX, USA','City of Dallas','official_public_record','dallas','daily','testing',true),
+('dallas-planning-development','City of Dallas — Planning & Development GIS','Dallas, TX, USA','City of Dallas Sustainable Development & Construction','official_public_record','dallas-planning-development','daily','testing',true)
 on conflict (source_key) do update set source_name=excluded.source_name,jurisdiction=excluded.jurisdiction,authority=excluded.authority,adapter_key=excluded.adapter_key,refresh_cadence=excluded.refresh_cadence,updated_at=now();
 insert into public.project_opportunities(project_id) select id from public.projects on conflict(project_id) do nothing;
