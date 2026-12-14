@@ -52,6 +52,21 @@ async function fetchText(url, options = {}) {
   }
 }
 
+function searchResults(html) {
+  const results = [];
+  const linkRe = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = linkRe.exec(html)) && results.length < 20) {
+    const url = stripHtml(match[1]);
+    const title = stripHtml(match[2]);
+    if (!url || !title || !isOfficial(url)) continue;
+    if (/dallascityhall\.com|cityofdallas\.legistar\.com/i.test(url)) {
+      results.push({ title, url, snippet: "" });
+    }
+  }
+  return results;
+}
+
 function rssResults(xml) {
   const results = [];
   const itemRe = /<item>([\s\S]*?)<\/item>/gi;
@@ -136,6 +151,12 @@ export async function researchDallasCase(caseNumber) {
     const xml = await fetchText(rssUrl, { accept: "application/rss+xml,application/xml,text/xml,*/*" });
     for (const result of rssResults(xml)) {
       if (isOfficial(result.url)) results.push({ ...result, query });
+    }
+
+    const htmlUrl = "https://www.bing.com/search?q=" + encodeURIComponent(query);
+    const html = await fetchText(htmlUrl, { accept: "text/html,*/*" });
+    for (const result of searchResults(html)) {
+      results.push({ ...result, query });
     }
   }
 
